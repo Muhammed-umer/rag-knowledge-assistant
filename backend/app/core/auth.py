@@ -22,7 +22,11 @@ async def get_current_user_id(x_user_id: str = Header(default="default_user")) -
     In development, accepts X-User-Id or defaults to 'default_user'.
     """
     if settings.ENVIRONMENT.strip().lower() != "development":
-        raise HTTPException(status_code=503, detail="Authentication is unavailable outside local development.")
+        if settings.ALLOW_PUBLIC_DEMO:
+            # Public deployments are one shared demo workspace, not authenticated users.
+            # Ignore caller-supplied identities outside development.
+            return "default_user"
+        raise HTTPException(status_code=503, detail="Public demo mode is disabled. Set ALLOW_PUBLIC_DEMO=true to enable the shared demo.")
 
     cleaned_id = x_user_id.strip() if x_user_id else "default_user"
 

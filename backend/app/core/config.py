@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # Environment
     ENVIRONMENT: str = "development"
+    ALLOW_PUBLIC_DEMO: bool = False
     HOST: str = "127.0.0.1"
     PORT: int = 8000
     CORS_ORIGINS: Union[List[str], str] = ["http://localhost:3000"]

@@ -3,7 +3,7 @@
  */
 
 const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
+  process.env.NEXT_PUBLIC_API_BASE_URL || ""
 ).replace(/\/$/, "");
 
 const DEV_USER_ID = process.env.NEXT_PUBLIC_DEV_USER_ID || "default_user";

@@ -11,7 +11,7 @@ interface FileUploadZoneProps {
 
 export function FileUploadZone({
   onUploadSuccess,
-  maxSizeMB = 25,
+  maxSizeMB = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB || 25),
 }: FileUploadZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);

@@ -11,8 +11,8 @@ from app.api.routes import health, documents, chat, conversations
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.ENVIRONMENT.strip().lower() != "development":
-        raise RuntimeError("This application requires local development mode until authenticated access is implemented.")
+    if settings.ENVIRONMENT.strip().lower() != "development" and not settings.ALLOW_PUBLIC_DEMO:
+        raise RuntimeError("Set ALLOW_PUBLIC_DEMO=true to deploy this app as a shared public demo. Authentication is not implemented.")
     # Startup
     logger.info("Starting RAG Knowledge Assistant Backend...")
     logger.info(f"Environment: {settings.ENVIRONMENT}")
