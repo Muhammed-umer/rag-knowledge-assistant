@@ -4,7 +4,7 @@ I built this project to make long PDFs easier to use. When I have a question abo
 
 ## How I Used AI Coding Tools
 
-I started by explaining my idea to an AI coding agent. The first version of the idea was broad: upload a PDF and chat with it. I rephrased what I wanted until the workflow was clear. Users should be able to choose which documents to search, see where an answer came from, and get a clear response when the app couldn't find enough information.
+I started by explaining my idea to an AI coding agent and use the agent as an Brainstorming agent. The first version of the idea was broad: upload a PDF and chat with it. I rephrased what I wanted until the workflow was clear. Users should be able to choose which documents to search, see where an answer came from, and get a clear response when the app couldn't find enough information.
 
 Once the workflow was clear, I used the agent to help implement it. I had already decided to use **Gemini for embeddings** and look for a **free generation model through OpenRouter**. I used AI to narrow down the generation options and chose **NVIDIA Nemotron 3 Ultra** for the prototype. Gemini turns passages and questions into vectors for search. Nemotron uses the passages the search returns to write the answer.
 
