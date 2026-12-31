@@ -1,6 +1,6 @@
 """Chat API Endpoints for RAG Retrieval & Generation"""
 from fastapi import APIRouter, Depends, status
-from app.core.auth import get_current_user_id
+from app.core.auth import get_current_user_id, guest_action
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.rag.pipeline import rag_pipeline
 
@@ -20,4 +20,5 @@ async def chat_endpoint(
     - Generates grounded answer with OpenRouter Nemotron
     - Returns answer with verifiable source citations and metadata
     """
-    return await rag_pipeline.answer_question(request, user_id)
+    async with guest_action(user_id, "question"):
+        return await rag_pipeline.answer_question(request, user_id)

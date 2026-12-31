@@ -1,6 +1,6 @@
 """Document Upload and Management API Endpoints"""
 from fastapi import APIRouter, UploadFile, File, Depends, status
-from app.core.auth import get_current_user_id
+from app.core.auth import get_current_user_id, guest_action
 from app.services.document_service import document_service
 from app.schemas.document import (
     DocumentResponse,
@@ -26,7 +26,8 @@ async def upload_document(
     - Generates embeddings using Google Gemini.
     - Stores chunks and vectors in Supabase PostgreSQL (pgvector).
     """
-    doc = await document_service.ingest_document(file, user_id)
+    async with guest_action(user_id, "upload"):
+        doc = await document_service.ingest_document(file, user_id)
     return DocumentUploadResponse(
         document=doc,
         message=f"Document '{doc.filename}' uploaded and ingested successfully ({doc.chunk_count} chunks created).",

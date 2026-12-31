@@ -6,13 +6,13 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.core.logging import logger
-from app.api.routes import health, documents, chat, conversations
+from app.api.routes import health, documents, chat, conversations, session
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.ENVIRONMENT.strip().lower() != "development" and not settings.ALLOW_PUBLIC_DEMO:
-        raise RuntimeError("Set ALLOW_PUBLIC_DEMO=true to deploy this app as a shared public demo. Authentication is not implemented.")
+    if settings.ENVIRONMENT.strip().lower() != "development" and not settings.CLERK_SECRET_KEY:
+        raise RuntimeError("CLERK_SECRET_KEY must be configured for production sign-in.")
     # Startup
     logger.info("Starting RAG Knowledge Assistant Backend...")
     logger.info(f"Environment: {settings.ENVIRONMENT}")
@@ -42,6 +42,14 @@ app.add_middleware(
 
 
 # Global Exception Handler
+@app.middleware("http")
+async def private_api_responses(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error("Unhandled API exception on %s: %s", request.method, type(exc).__name__)
@@ -56,6 +64,7 @@ app.include_router(health.router)
 app.include_router(documents.router)
 app.include_router(chat.router)
 app.include_router(conversations.router)
+app.include_router(session.router)
 
 
 @app.get("/")

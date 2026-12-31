@@ -1,5 +1,7 @@
 # RAG Knowledge Assistant
 
+The app now uses Clerk for private accounts and offers each guest one PDF upload and one question. See [DEPLOY_VERCEL.md](DEPLOY_VERCEL.md) for the required Clerk keys, Supabase migration, and Vercel deployment steps.
+
 I built this project to make long PDFs easier to use. When I have a question about a document, finding the right paragraph can take as much effort as reading the answer. With this app, I can upload a PDF, ask a question in my own words, and see the source excerpt and page number alongside the answer.
 
 ## How I Used AI Coding Tools
@@ -68,7 +70,7 @@ OPENROUTER_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free
 
 Use an OpenRouter model available to your account if that endpoint is unavailable. Keep the embedding dimension at `768` to match the database schema.
 
-In `frontend/.env.local`, keep `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` for the local backend.
+In `frontend/.env.local`, leave `NEXT_PUBLIC_API_BASE_URL` empty so Next.js proxies requests to the local backend. Add your Clerk Publishable Key and Secret Key there, and the matching Clerk Secret Key to `backend/.env`, following the example files. Apply `supabase/migrations/20261231_clerk_private_sessions.sql` after the original migrations.
 
 ### 3. Start the frontend
 
@@ -114,6 +116,6 @@ npm.cmd run test --prefix frontend
 
 ## Current Limitations
 
-- The app is a local demo with a development identity. Use public or synthetic PDFs. The app sends extracted text to Gemini for embeddings and selected excerpts to OpenRouter for answer generation.
+- The app sends extracted text to Gemini for embeddings and selected excerpts to OpenRouter for answer generation. Accounts and guest sessions have separate private workspaces; each guest trial is limited to one upload and one question per browser session.
 - The app extracts text from text-based PDFs. Image-only scans need OCR.
 - A citation points to a retrieved passage. Check that the passage actually supports the answer, especially when the wording is ambiguous.

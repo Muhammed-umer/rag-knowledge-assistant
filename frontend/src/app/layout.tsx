@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
+import { DemoSessionProvider } from "@/components/auth/DemoSessionProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +16,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="bg-canvas text-ink antialiased selection:bg-accent selection:text-white">
-        {children}
+        <ClerkProvider>
+          <DemoSessionProvider>{children}</DemoSessionProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

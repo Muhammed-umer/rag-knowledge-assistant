@@ -8,7 +8,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # Environment
     ENVIRONMENT: str = "development"
-    ALLOW_PUBLIC_DEMO: bool = False
+    CLERK_SECRET_KEY: str = ""
+    CLERK_JWT_KEY: str = ""
+    CLERK_AUTHORIZED_PARTIES: List[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     HOST: str = "127.0.0.1"
     PORT: int = 8000
     CORS_ORIGINS: Union[List[str], str] = ["http://localhost:3000"]

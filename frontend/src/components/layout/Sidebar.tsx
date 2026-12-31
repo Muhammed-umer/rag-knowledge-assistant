@@ -237,7 +237,7 @@ export function Sidebar({
         <div className="p-4 border-t border-line text-xs text-muted flex items-center justify-between">
           <span className="flex items-center gap-1.5 truncate">
             <span className="w-2 h-2 rounded-full bg-success shrink-0" />
-            <span className="truncate">Local development</span>
+            <span className="truncate">Private workspace</span>
           </span>
           <span className="text-[10px] text-muted">v1.0.0</span>
         </div>

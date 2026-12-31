@@ -6,7 +6,11 @@ const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL || ""
 ).replace(/\/$/, "");
 
-const DEV_USER_ID = process.env.NEXT_PUBLIC_DEV_USER_ID || "default_user";
+let tokenProvider: (() => Promise<string | null>) | null = null;
+
+export function setTokenProvider(provider: (() => Promise<string | null>) | null) {
+  tokenProvider = provider;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -48,9 +52,11 @@ export async function apiClient<T>(
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
 
   const requestHeaders: Record<string, string> = {
-    "X-User-Id": DEV_USER_ID,
     ...(headers as Record<string, string>),
   };
+
+  const token = tokenProvider ? await tokenProvider() : null;
+  if (token) requestHeaders.Authorization = `Bearer ${token}`;
 
   if (!isFormData) {
     requestHeaders["Content-Type"] = "application/json";
@@ -58,6 +64,8 @@ export async function apiClient<T>(
   }
 
   const response = await fetch(url, {
+    credentials: "include",
+    cache: "no-store",
     ...customConfig,
     headers: requestHeaders,
     body,
@@ -77,6 +85,11 @@ export async function apiClient<T>(
           errorMessage = errorData.detail
             .map((err: any) => `${err.loc?.join(".") || "field"}: ${err.msg}`)
             .join("; ");
+        } else if (errorData.detail.message) {
+          errorMessage = errorData.detail.message;
+          if (errorData.detail.code === "LOGIN_REQUIRED" && typeof window !== "undefined") {
+            window.dispatchEvent(new Event("rag:login-required"));
+          }
         }
       }
     } catch {
@@ -93,6 +106,9 @@ export async function apiClient<T>(
   }
 
   // Handle empty 204 or void responses
+  if (endpoint !== "/api/session" && options.method && options.method.toUpperCase() !== "GET" && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("rag:usage-changed"));
+  }
   if (response.status === 204) {
     return {} as T;
   }

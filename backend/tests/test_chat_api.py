@@ -3,10 +3,18 @@ import pytest
 from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 from app.main import app
+from app.core.auth import get_current_user_id
 from app.schemas.chat import ChatResponse, RetrievalMetadata
 from app.rag.citations import Citation
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def authenticated_test_client():
+    app.dependency_overrides[get_current_user_id] = lambda: "user_test"
+    yield
+    app.dependency_overrides.pop(get_current_user_id, None)
 
 
 def test_chat_empty_question_rejected():

@@ -161,27 +161,27 @@ def test_production_refuses_development_identity(monkeypatch):
     from app.main import app
 
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
-    monkeypatch.setattr(settings, "ALLOW_PUBLIC_DEMO", False)
+    monkeypatch.setattr(settings, "CLERK_SECRET_KEY", "")
     response = TestClient(app).get("/api/documents", headers={"X-User-Id": "owner"})
-    assert response.status_code == 503
-    with pytest.raises(RuntimeError, match="ALLOW_PUBLIC_DEMO"):
+    assert response.status_code == 401
+    with pytest.raises(RuntimeError, match="CLERK_SECRET_KEY"):
         with TestClient(app):
             pass
 
 
-def test_production_public_demo_starts_and_ignores_caller_identity(monkeypatch):
+def test_production_starts_without_exposing_the_old_shared_workspace(monkeypatch):
     from fastapi.testclient import TestClient
     from app.core.config import settings
     from app.main import app
     from app.schemas.document import DocumentListResponse
 
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
-    monkeypatch.setattr(settings, "ALLOW_PUBLIC_DEMO", True)
+    monkeypatch.setattr(settings, "CLERK_SECRET_KEY", "test-secret")
     with patch("app.api.routes.documents.document_service.list_documents", AsyncMock(return_value=DocumentListResponse(items=[], total=0))) as documents:
         with TestClient(app) as client:
             assert client.get("/").status_code == 200
-            assert client.get("/api/documents", headers={"X-User-Id": "someone_else"}).status_code == 200
-    documents.assert_awaited_once_with("default_user")
+            assert client.get("/api/documents", headers={"X-User-Id": "default_user"}).status_code == 401
+    documents.assert_not_awaited()
 
 
 @pytest.mark.asyncio

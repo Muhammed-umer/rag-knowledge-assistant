@@ -2,6 +2,7 @@
 
 import React, { Suspense } from "react";
 import { Sidebar } from "./Sidebar";
+import { DemoAccountBar } from "@/components/auth/DemoSessionProvider";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -26,6 +27,7 @@ export function AppLayout({
         />
       </Suspense>
       <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden relative">
+        <DemoAccountBar />
         {children}
       </main>
     </div>
