@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { DocumentTable } from "@/components/documents/DocumentTable";
 import { DocumentItem } from "@/types/document";
@@ -76,8 +76,6 @@ describe("DocumentTable Component", () => {
 
   it("invokes onDelete callback when deletion is confirmed", async () => {
     const onDeleteMock = vi.fn().mockResolvedValue(undefined);
-    // Mock window.confirm
-    vi.spyOn(window, "confirm").mockReturnValue(true);
 
     render(
       <DocumentTable
@@ -92,7 +90,9 @@ describe("DocumentTable Component", () => {
     const deleteButtons = screen.getAllByTitle("Delete document");
     fireEvent.click(deleteButtons[0]);
 
-    expect(window.confirm).toHaveBeenCalled();
+    const dialog = screen.getByRole("alertdialog", { name: "Delete document?" });
+    expect(onDeleteMock).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete document" }));
     await waitFor(() => {
       expect(onDeleteMock).toHaveBeenCalledWith("doc-1");
     });
@@ -100,7 +100,6 @@ describe("DocumentTable Component", () => {
 
   it("does not invoke onDelete when user cancels confirmation", async () => {
     const onDeleteMock = vi.fn();
-    vi.spyOn(window, "confirm").mockReturnValue(false);
 
     render(
       <DocumentTable
@@ -114,8 +113,21 @@ describe("DocumentTable Component", () => {
     const deleteButtons = screen.getAllByTitle("Delete document");
     fireEvent.click(deleteButtons[0]);
 
-    expect(window.confirm).toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(onDeleteMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps deletion failures inside the dialog and allows retry", async () => {
+    const onDelete = vi.fn().mockRejectedValueOnce(new Error("Please try again later.")).mockResolvedValue(undefined);
+    render(<DocumentTable documents={mockDocuments} loading={false} onDelete={onDelete} onSelectDocument={vi.fn()} />);
+    fireEvent.click(screen.getAllByTitle("Delete document")[0]);
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete document" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Please try again later.");
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete document" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(onDelete).toHaveBeenCalledTimes(2);
   });
 
   it("triggers onSelectDocument when clicking details button", () => {

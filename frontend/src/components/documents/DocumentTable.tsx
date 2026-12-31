@@ -12,6 +12,7 @@ import {
   Layers,
 } from "lucide-react";
 import { DocumentItem } from "@/types/document";
+import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 
 interface DocumentTableProps {
   documents: DocumentItem[];
@@ -27,6 +28,8 @@ export function DocumentTable({
   onSelectDocument,
 }: DocumentTableProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<DocumentItem | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const formatBytes = (bytes: number) => {
     if (bytes === 0) return "0 Bytes";
@@ -48,18 +51,15 @@ export function DocumentTable({
     }
   };
 
-  const handleDeleteClick = async (doc: DocumentItem) => {
-    if (
-      !confirm(
-        `Are you sure you want to delete "${doc.filename}"? This will permanently remove its stored PDF file and all vector embeddings.`
-      )
-    ) {
-      return;
-    }
-
+  const handleDelete = async () => {
+    if (!pendingDelete || deletingId) return;
     try {
-      setDeletingId(doc.id);
-      await onDelete(doc.id);
+      setDeleteError(null);
+      setDeletingId(pendingDelete.id);
+      await onDelete(pendingDelete.id);
+      setPendingDelete(null);
+    } catch (err: any) {
+      setDeleteError(err.message || "Couldn't delete this document. Please try again.");
     } finally {
       setDeletingId(null);
     }
@@ -89,6 +89,7 @@ export function DocumentTable({
   }
 
   return (
+    <>
     <div className="border border-line rounded-2xl overflow-hidden bg-surface/50 shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full table-fixed xl:table-auto text-left text-xs">
@@ -165,7 +166,7 @@ export function DocumentTable({
                         <Info className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleDeleteClick(doc)}
+                        onClick={() => { setDeleteError(null); setPendingDelete(doc); }}
                         disabled={isDeleting}
                         className="p-3 text-muted hover:text-danger hover:bg-hover rounded-lg transition"
                         title="Delete document"
@@ -185,5 +186,16 @@ export function DocumentTable({
         </table>
       </div>
     </div>
+    <ConfirmationDialog
+      open={pendingDelete !== null}
+      title="Delete document?"
+      description={`This will permanently delete “${pendingDelete?.filename || "this document"}”, its stored PDF, and its searchable passages. This cannot be undone.`}
+      confirmLabel="Delete document"
+      busy={deletingId !== null}
+      error={deleteError}
+      onConfirm={handleDelete}
+      onClose={() => { setPendingDelete(null); setDeleteError(null); }}
+    />
+    </>
   );
 }

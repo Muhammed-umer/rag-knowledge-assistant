@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { listConversations, deleteConversation } from "@/lib/conversation-api";
 import { ConversationItem } from "@/types/conversation";
+import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 
 interface SidebarProps {
   onNewChat?: () => void;
@@ -35,6 +36,8 @@ export function Sidebar({
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ConversationItem | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isOpenMobile, setIsOpenMobile] = useState(false);
 
   const fetchConversations = async () => {
@@ -53,15 +56,22 @@ export function Sidebar({
     fetchConversations();
   }, [refreshTrigger]);
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
+  const handleDeleteClick = (e: React.MouseEvent, conversation: ConversationItem) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this conversation?")) return;
+    setDeleteError(null);
+    setPendingDelete(conversation);
+  };
 
+  const handleDelete = async () => {
+    if (!pendingDelete || deletingId) return;
+    const id = pendingDelete.id;
     try {
+      setDeleteError(null);
       setDeletingId(id);
       await deleteConversation(id);
       setConversations((prev) => prev.filter((c) => c.id !== id));
+      setPendingDelete(null);
       if (currentConvId === id) {
         if (onNewChat) {
           onNewChat();
@@ -70,7 +80,7 @@ export function Sidebar({
         }
       }
     } catch (err: any) {
-      alert(err.message || "Failed to delete conversation");
+      setDeleteError(err.message || "Couldn't delete this conversation. Please try again.");
     } finally {
       setDeletingId(null);
     }
@@ -215,7 +225,7 @@ export function Sidebar({
                     </div>
 
                     <button
-                      onClick={(e) => handleDelete(e, conv.id)}
+                      onClick={(e) => handleDeleteClick(e, conv)}
                       disabled={deletingId === conv.id}
                       className="lg:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-danger text-muted p-3 rounded transition"
                       title="Delete conversation"
@@ -236,12 +246,22 @@ export function Sidebar({
         {/* Footer Identity */}
         <div className="p-4 border-t border-line text-xs text-muted flex items-center justify-between">
           <span className="flex items-center gap-1.5 truncate">
-            <span className="w-2 h-2 rounded-full bg-success shrink-0" />
-            <span className="truncate">Private workspace</span>
+            <Brain className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+            <span className="truncate">Your workspace</span>
           </span>
           <span className="text-[10px] text-muted">v1.0.0</span>
         </div>
       </aside>
+      <ConfirmationDialog
+        open={pendingDelete !== null}
+        title="Delete conversation?"
+        description={`This will permanently delete “${pendingDelete?.title || "Untitled conversation"}” and its messages. Your uploaded documents will stay in your workspace.`}
+        confirmLabel="Delete conversation"
+        busy={deletingId !== null}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onClose={() => { setPendingDelete(null); setDeleteError(null); }}
+      />
     </>
   );
 }

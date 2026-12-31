@@ -33,12 +33,10 @@ function DocumentsContent() {
   }, []);
 
   const handleDelete = async (id: string) => {
-    try {
-      await deleteDocument(id);
-      setDocuments((prev) => prev.filter((d) => d.id !== id));
-    } catch (err: any) {
-      alert(err.message || "Failed to delete document");
-    }
+    // The table's confirmation dialog displays failures and offers a retry.
+    await deleteDocument(id);
+    setDocuments((prev) => prev.filter((d) => d.id !== id));
+    setSelectedDoc((previous) => previous?.id === id ? null : previous);
   };
 
   return (
